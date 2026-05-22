@@ -89,7 +89,7 @@ export class Game {
 
     if (this.state === State.PLAYING) {
       this.player.update(dt, this.input.target);
-      this.spawner.update(dt);
+      this.spawner.update(dt, this.player.x, this.player.y);
       this.particles.update(dt);
 
       if (!this.player.alive) {
@@ -165,7 +165,7 @@ export class Game {
 
     this.renderer.clear();
     this.renderer.drawWater(this.time);
-    this.renderer.drawBanks();
+    this.renderer.drawBanks(this.time);
 
     if (this.state === State.PLAYING) {
       this.spawner.draw(ctx);

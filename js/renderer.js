@@ -35,35 +35,95 @@ export class Renderer {
     }
   }
 
-  drawBanks() {
+  drawBanks(time) {
     const ctx = this.ctx;
 
-    const bankGrad = ctx.createLinearGradient(0, 0, BANK_WIDTH, 0);
-    bankGrad.addColorStop(0, '#3d2b1f');
-    bankGrad.addColorStop(0.5, '#5c4033');
-    bankGrad.addColorStop(1, '#4a7c59');
+    this._drawBank(ctx, 0, BANK_WIDTH, false, time);
+    this._drawBank(ctx, WATER_RIGHT, CANVAS_WIDTH, true, time);
 
-    ctx.fillStyle = bankGrad;
-    ctx.fillRect(0, 0, BANK_WIDTH, CANVAS_HEIGHT);
+    ctx.fillStyle = '#3B2814';
+    ctx.fillRect(WATER_LEFT - 3, 0, 3, CANVAS_HEIGHT);
+    ctx.fillRect(WATER_RIGHT, 0, 3, CANVAS_HEIGHT);
 
-    const bankGradR = ctx.createLinearGradient(WATER_RIGHT, 0, CANVAS_WIDTH, 0);
-    bankGradR.addColorStop(0, '#4a7c59');
-    bankGradR.addColorStop(0.5, '#5c4033');
-    bankGradR.addColorStop(1, '#3d2b1f');
+    ctx.fillStyle = '#5A3D20';
+    ctx.fillRect(WATER_LEFT - 2, 0, 1, CANVAS_HEIGHT);
+    ctx.fillRect(WATER_RIGHT + 1, 0, 1, CANVAS_HEIGHT);
+  }
 
-    ctx.fillStyle = bankGradR;
-    ctx.fillRect(WATER_RIGHT, 0, BANK_WIDTH, CANVAS_HEIGHT);
+  _drawBank(ctx, x0, x1, isRight, time) {
+    const w = x1 - x0;
 
-    ctx.strokeStyle = '#2a1a0e';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(WATER_LEFT, 0);
-    ctx.lineTo(WATER_LEFT, CANVAS_HEIGHT);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(WATER_RIGHT, 0);
-    ctx.lineTo(WATER_RIGHT, CANVAS_HEIGHT);
-    ctx.stroke();
+    const grad = ctx.createLinearGradient(x0, 0, x1, 0);
+    if (isRight) {
+      grad.addColorStop(0, '#4a3520');
+      grad.addColorStop(0.15, '#5c4228');
+      grad.addColorStop(0.4, '#3d6b2e');
+      grad.addColorStop(1, '#2d5a1e');
+    } else {
+      grad.addColorStop(0, '#2d5a1e');
+      grad.addColorStop(0.6, '#3d6b2e');
+      grad.addColorStop(0.85, '#5c4228');
+      grad.addColorStop(1, '#4a3520');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(x0, 0, w, CANVAS_HEIGHT);
+
+    if (!this._grassSeeds) {
+      this._grassSeeds = [];
+      for (let i = 0; i < 200; i++) {
+        this._grassSeeds.push({
+          xOff: Math.random(),
+          y: Math.random() * CANVAS_HEIGHT,
+          h: 4 + Math.random() * 8,
+          lean: (Math.random() - 0.5) * 0.4,
+          phase: Math.random() * Math.PI * 2,
+          shade: Math.random()
+        });
+      }
+    }
+
+    const edgeStart = isRight ? x0 : x1 - w * 0.5;
+    const edgeW = w * 0.5;
+
+    for (const seed of this._grassSeeds) {
+      const gx = edgeStart + seed.xOff * edgeW;
+      const sway = Math.sin(time * 2 + seed.phase) * 1.5;
+      const g = Math.floor(100 + seed.shade * 80);
+      const r = Math.floor(30 + seed.shade * 30);
+      ctx.strokeStyle = `rgb(${r}, ${g}, 20)`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(gx, seed.y);
+      ctx.quadraticCurveTo(
+        gx + seed.lean * seed.h + sway,
+        seed.y - seed.h * 0.6,
+        gx + seed.lean * seed.h * 1.5 + sway,
+        seed.y - seed.h
+      );
+      ctx.stroke();
+    }
+
+    if (!this._flowerSeeds) {
+      this._flowerSeeds = [];
+      for (let i = 0; i < 20; i++) {
+        this._flowerSeeds.push({
+          xOff: Math.random(),
+          y: Math.random() * CANVAS_HEIGHT,
+          color: ['#F5E050', '#E8E8E8', '#D070D0', '#FF8080'][Math.floor(Math.random() * 4)],
+          size: 1.5 + Math.random() * 1.5,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    for (const f of this._flowerSeeds) {
+      const fx = edgeStart + f.xOff * edgeW;
+      const sway = Math.sin(time * 1.5 + f.phase) * 1;
+      ctx.fillStyle = f.color;
+      ctx.beginPath();
+      ctx.arc(fx + sway, f.y, f.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   drawHUD(score, highScore) {
